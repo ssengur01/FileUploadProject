@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: common-config
+  namespace: hr-system
+data:
+  ASPNETCORE_ENVIRONMENT: "Docker" # Already configured for these values in Program.cs
+  ElasticSearch__Url: "http://elasticsearch:9200"
+  Minio__Endpoint: "minio:9000"
+  Minio__AccessKey: "minioadmin"
+  Minio__SecretKey: "minioadmin"
+  Minio__BucketName: "hr-files"
+  Kafka__BootstrapServers: "kafka.infrastructure.svc.cluster.local:9092"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: common-secrets
+  namespace: hr-system
+type: Opaque
+data:
+  # Host=postgres;Username=postgres;Password=postgres;
+  # Base64: SG9zdD1wb3N0Z3JlcztVc2VybmFtZT1wb3N0Z3JlcztQYXNzd29yZD1wb3N0Z3Jlczs=
+  Postgres__BaseConnection: "SG9zdD1wb3N0Z3JlcztVc2VybmFtZT1wb3N0Z3JlcztQYXNzd29yZD1wb3N0Z3Jlczs="

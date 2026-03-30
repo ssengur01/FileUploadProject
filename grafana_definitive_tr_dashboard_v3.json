@@ -1,0 +1,140 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "hr-premium-tr-v2",
+    "title": "🏢 HR Mikroservis - Tam Analitik Paneli",
+    "description": "Tüm mikroservislerin detaylı izleme paneli - Cihaz, Sayfa, Oturum, Performans",
+    "tags": ["hr", "premium", "türkçe"],
+    "timezone": "browser",
+    "refresh": "10s",
+    "time": { "from": "now-3h", "to": "now" },
+    "panels": [
+      {
+        "id": 100,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 0 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:8px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:8px;'><h2 style='margin:0;color:white;font-family:Inter,sans-serif;'>🏢 HR Mikroservis Platformu — Anlık Sistem Durumu</h2></div>" }
+      },
+      {
+        "id": 1,
+        "title": "🟢 Çalışan Pod Sayısı",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 0, "y": 2 },
+        "targets": [{ "expr": "count(kube_pod_status_phase{namespace='hr-system', phase='Running'} == 1)", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": { "color": { "mode": "fixed", "fixedColor": "#37872d" }, "unit": "none" }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 2,
+        "title": "🔴 Sorunlu Pod Sayısı",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 4, "y": 2 },
+        "targets": [{ "expr": "count(kube_pod_status_phase{namespace='hr-system', phase=~'Failed|Pending'} == 1) OR on() vector(0)", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color": "#37872d", "value": null}, {"color": "#f2495c", "value": 1}] } }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 5,
+        "title": "✅ Başarılı İstek (200/201)",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 8, "y": 2 },
+        "targets": [{ "expr": "sum(http_request_duration_seconds_count{code=~'2..'})", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": { "color": { "mode": "fixed", "fixedColor": "#73bf69" } }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 6,
+        "title": "❌ Başarısız İstek (4xx/5xx)",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 12, "y": 2 },
+        "targets": [{ "expr": "sum(http_request_duration_seconds_count{code=~'4..|5..'}) OR on() vector(0)", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [{"color": "#73bf69", "value": null}, {"color": "#ff9830", "value": 10}, {"color": "#f2495c", "value": 100}] } }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 7,
+        "title": "⏱️ Tahmini Ort. Oturum Süresi",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 8, "x": 16, "y": 2 },
+        "targets": [{ "expr": "sum(rate(http_request_duration_seconds_sum[1h])) / sum(rate(http_request_duration_seconds_count[1h])) * 60", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-blue" }, "unit": "s" }
+        },
+        "options": { "reduceOptions": { "calcs": ["mean"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 101,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 6 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:6px;background:linear-gradient(135deg,#11998e 0%,#38ef7d 100%);border-radius:8px;'><h3 style='margin:0;color:white;font-family:Inter,sans-serif;'>📍 Sayfa Ziyaret Analizi & Cihaz Tipleri</h3></div>" }
+      },
+      {
+        "id": 10,
+        "title": "📱 Cihaz Dağılımı (Masaüstü, Mobil, Tablet)",
+        "type": "piechart",
+        "gridPos": { "h": 10, "w": 8, "x": 0, "y": 8 },
+        "targets": [{ "expr": "sum by (device_type) (http_request_duration_seconds_count)", "legendFormat": "{{device_type}}" }],
+        "options": { "legend": { "displayMode": "table", "placement": "right", "values": ["value", "percent"] }, "pieType": "donut" },
+        "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } } }
+      },
+      {
+        "id": 11,
+        "title": "📊 En Çok Ziyaret Edilen Sayfalar (Son 1 Saat)",
+        "type": "bargauge",
+        "gridPos": { "h": 10, "w": 16, "x": 8, "y": 8 },
+        "targets": [{ "expr": "topk(10, sum by (endpoint) (increase(http_request_duration_seconds_count[1h])))", "legendFormat": "{{endpoint}}" }],
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
+        "fieldConfig": {
+          "defaults": { "color": { "mode": "continuous-BlYlRd" }, "mappings": [
+            { "type": "value", "options": { "/api/auth/login": { "text": "🔐 Giriş Yap", "color": "green" }, "/api/auth/register": { "text": "📝 Kayıt Ol", "color": "blue" }, "/api/users/profile": { "text": "👤 Profil", "color": "orange" }, "/": { "text": "🏠 Ana Sayfa", "color": "white" } } }
+          ]}
+        }
+      },
+      {
+        "id": 102,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 18 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:6px;background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%);border-radius:8px;'><h3 style='margin:0;color:white;font-family:Inter,sans-serif;'>⏱️ Performans & Oturum Analizi</h3></div>" }
+      },
+      {
+        "id": 20,
+        "title": "⏱️ Ortalama İstek İşleme Süresi",
+        "type": "gauge",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 20 },
+        "targets": [{ "expr": "sum(rate(http_request_duration_seconds_sum[5m])) / sum(rate(http_request_duration_seconds_count[5m])) * 1000", "legendFormat": "Yanıt Süresi" }],
+        "fieldConfig": {
+          "defaults": { "unit": "ms", "min": 0, "max": 2000, "thresholds": { "steps": [{"color": "#37872d", "value": null}, {"color": "#ff9830", "value": 500}, {"color": "#f2495c", "value": 1000}] } }
+        }
+      },
+      {
+        "id": 21,
+        "title": "📈 Anlık İstek Trafiği (RPS)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 16, "x": 8, "y": 20 },
+        "targets": [
+          { "expr": "sum(rate(http_request_duration_seconds_count{code='200'}[1m]))", "legendFormat": "✅ Başarılı" },
+          { "expr": "sum(rate(http_request_duration_seconds_count{code=~'4..|5..'}[1m]))", "legendFormat": "❌ Hatalı" }
+        ],
+        "fieldConfig": {
+          "defaults": { "custom": { "fillOpacity": 20, "lineWidth": 2 }, "unit": "reqps" }
+        }
+      }
+    ],
+    "schemaVersion": 39,
+    "version": 3,
+    "editable": true
+  },
+  "folderId": 0,
+  "overwrite": true
+}

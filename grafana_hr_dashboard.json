@@ -1,0 +1,221 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "hr-microservices-overview",
+    "title": "HR Microservices - System Overview",
+    "description": "Professional monitoring dashboard for HR Microservices Platform",
+    "tags": ["hr", "microservices", "kubernetes"],
+    "timezone": "browser",
+    "refresh": "10s",
+    "time": { "from": "now-1h", "to": "now" },
+    "templating": {
+      "list": [
+        {
+          "name": "namespace",
+          "type": "constant",
+          "current": { "value": "hr-system", "text": "hr-system" },
+          "hide": 2
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "🟢 Running Pods",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+        "targets": [{ "expr": "count(kube_pod_status_phase{namespace=\"hr-system\", phase=\"Running\"} == 1)", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "green" },
+            "thresholds": { "steps": [{"color": "green", "value": null}] },
+            "unit": "none"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 2,
+        "title": "🔴 Failed / Pending Pods",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+        "targets": [{ "expr": "count(kube_pod_status_phase{namespace=\"hr-system\", phase=~\"Failed|Pending\"} == 1) OR on() vector(0)", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "thresholds" },
+            "thresholds": { "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}] },
+            "unit": "none"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 3,
+        "title": "🔄 Total Restarts",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+        "targets": [{ "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"hr-system\"})", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "thresholds" },
+            "thresholds": { "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 10}, {"color": "red", "value": 50}] },
+            "unit": "none"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 4,
+        "title": "📦 Total Deployments",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+        "targets": [{ "expr": "count(kube_deployment_status_replicas{namespace=\"hr-system\"})", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "blue" },
+            "thresholds": { "steps": [{"color": "blue", "value": null}] },
+            "unit": "none"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 5,
+        "title": "💾 Total Cluster Memory",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+        "targets": [{ "expr": "sum(container_memory_working_set_bytes{namespace=\"hr-system\", container!=\"\", container!=\"POD\"})", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "purple" },
+            "thresholds": { "steps": [{"color": "purple", "value": null}] },
+            "unit": "bytes"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 6,
+        "title": "⏰ Cluster Uptime",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+        "targets": [{ "expr": "min(time() - kube_pod_start_time{namespace=\"hr-system\"})", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "super-light-green" },
+            "thresholds": { "steps": [{"color": "green", "value": null}] },
+            "unit": "s"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 10,
+        "title": "Memory Usage per Service (MB)",
+        "type": "timeseries",
+        "gridPos": { "h": 10, "w": 12, "x": 0, "y": 5 },
+        "targets": [{ "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"hr-system\", container!=\"\", container!=\"POD\"})", "legendFormat": "{{pod}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "bytes",
+            "custom": { "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "gradientMode": "scheme" }
+          }
+        },
+        "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "max"] } }
+      },
+      {
+        "id": 11,
+        "title": "CPU Usage per Service (cores)",
+        "type": "timeseries",
+        "gridPos": { "h": 10, "w": 12, "x": 12, "y": 5 },
+        "targets": [{ "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"hr-system\", container!=\"\", container!=\"POD\"}[5m]))", "legendFormat": "{{pod}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "custom": { "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "gradientMode": "scheme" }
+          }
+        },
+        "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "max"] } }
+      },
+      {
+        "id": 20,
+        "title": "Pod Restart Count by Service",
+        "type": "bargauge",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+        "targets": [{ "expr": "sort_desc(sum by (pod) (kube_pod_container_status_restarts_total{namespace=\"hr-system\"}))", "legendFormat": "{{pod}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "thresholds" },
+            "thresholds": { "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 3}, {"color": "red", "value": 10}] },
+            "unit": "none"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" }
+      },
+      {
+        "id": 21,
+        "title": "Deployment Replica Status",
+        "type": "table",
+        "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
+        "targets": [
+          { "expr": "kube_deployment_status_replicas{namespace=\"hr-system\"}", "legendFormat": "", "format": "table", "instant": true, "refId": "A" },
+          { "expr": "kube_deployment_status_replicas_ready{namespace=\"hr-system\"}", "legendFormat": "", "format": "table", "instant": true, "refId": "B" },
+          { "expr": "kube_deployment_status_replicas_available{namespace=\"hr-system\"}", "legendFormat": "", "format": "table", "instant": true, "refId": "C" }
+        ],
+        "transformations": [
+          { "id": "seriesToColumns", "options": { "byField": "deployment" } },
+          { "id": "organize", "options": { "excludeByName": { "Time": true, "Time 1": true, "Time 2": true, "Time 3": true, "__name__": true, "__name__ 1": true, "__name__ 2": true, "__name__ 3": true, "instance": true, "instance 1": true, "instance 2": true, "instance 3": true, "job": true, "job 1": true, "job 2": true, "job 3": true, "namespace": true, "namespace 1": true, "namespace 2": true, "namespace 3": true }, "renameByName": { "deployment": "Deployment", "Value #A": "Replicas", "Value #B": "Ready", "Value #C": "Available" } } }
+        ],
+        "fieldConfig": { "defaults": { "custom": { "align": "center" } } }
+      },
+      {
+        "id": 22,
+        "title": "Network Receive (bytes/sec)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 },
+        "targets": [{ "expr": "sum by (pod) (rate(container_network_receive_bytes_total{namespace=\"hr-system\"}[5m]))", "legendFormat": "{{pod}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "Bps",
+            "custom": { "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "gradientMode": "scheme" }
+          }
+        },
+        "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
+      },
+      {
+        "id": 30,
+        "title": "Memory Usage Heatmap by Container",
+        "type": "bargauge",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 25 },
+        "targets": [{ "expr": "sort_desc(sum by (container) (container_memory_working_set_bytes{namespace=\"hr-system\", container!=\"\", container!=\"POD\"}))", "legendFormat": "{{container}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "continuous-GrYlRd" },
+            "unit": "bytes",
+            "thresholds": { "steps": [{"color": "green", "value": null}] }
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" }
+      },
+      {
+        "id": 31,
+        "title": "Network Transmit (bytes/sec)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 25 },
+        "targets": [{ "expr": "sum by (pod) (rate(container_network_transmit_bytes_total{namespace=\"hr-system\"}[5m]))", "legendFormat": "{{pod}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "Bps",
+            "custom": { "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "gradientMode": "scheme" }
+          }
+        },
+        "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
+      }
+    ],
+    "schemaVersion": 39,
+    "version": 1,
+    "editable": true
+  },
+  "folderId": 0,
+  "overwrite": true
+}

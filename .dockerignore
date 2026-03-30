@@ -1,0 +1,17 @@
+**/.bin
+**/.obj
+**/bin
+**/obj
+.git
+.vs
+.vscode
+Dockerfile
+docker-compose*
+node_modules
+*.user
+src/hr-web-ui
+k8s
+docker
+*.md
+*.tar
+*.ps1

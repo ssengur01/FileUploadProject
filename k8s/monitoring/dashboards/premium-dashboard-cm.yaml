@@ -1,0 +1,123 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hr-premium-dashboard-cm
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+    grafana_dashboard_folder: "1"
+  annotations:
+    grafana_folder: "HR Mikroservis"
+data:
+  hr-premium-app-analytics.json: |-
+    {
+      "id": null,
+      "uid": "hr-premium-app-analytics",
+      "title": "HR Mikroservis - Premium Uygulama Analitiği",
+      "description": "Cihaz Dağılımı, En Çok Ziyaret Edilen Sayfalar ve Kullanıcı Oturum Süresi",
+      "tags": ["hr", "premium", "analytics", "tr"],
+      "timezone": "browser",
+      "refresh": "5s",
+      "time": { "from": "now-3h", "to": "now" },
+      "templating": {
+        "list": [
+          {
+            "name": "service",
+            "type": "query",
+            "query": "label_values(http_requests_received_total, job)",
+            "datasource": "Prometheus",
+            "refresh": 1,
+            "multi": true,
+            "includeAll": true,
+            "allValue": ".*"
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "📱 Cihaz Dağılımı (Masaüstü / Mobil / Tablet)",
+          "type": "piechart",
+          "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+          "targets": [{ "expr": "sum(http_requests_received_total) by (device_type)", "legendFormat": "{{device_type}}", "refId": "A" }],
+          "options": { "legend": { "displayMode": "list", "placement": "right" }, "tooltip": { "mode": "single" } },
+          "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } } }
+        },
+        {
+          "id": 2,
+          "title": "📍 En Çok Ziyaret Edilen Sayfalar (Top 10)",
+          "type": "bargauge",
+          "gridPos": { "h": 8, "w": 16, "x": 8, "y": 0 },
+          "targets": [{ "expr": "topk(10, sum(increase(http_requests_received_total[1h])) by (endpoint))", "legendFormat": "{{endpoint}}", "refId": "A" }],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
+          "fieldConfig": { "defaults": { "color": { "mode": "continuous-GrYlRd" } } }
+        },
+        {
+          "id": 3,
+          "title": "⏱️ Ortalama Oturum Süresi (dakika)",
+          "description": "Login sonrası logout yapana kadar geçen ortalama süre",
+          "type": "stat",
+          "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+          "targets": [{ "expr": "avg(user_session_duration_seconds_sum / user_session_duration_seconds_count) / 60", "legendFormat": "Ort. Süre", "refId": "A" }],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "min",
+              "thresholds": { "steps": [{"color": "red", "value": null}, {"color": "yellow", "value": 5}, {"color": "green", "value": 15}] }
+            }
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value_and_name", "colorMode": "background" }
+        },
+        {
+          "id": 4,
+          "title": "📊 Oturum Süresi Dağılımı (Histogram)",
+          "description": "Kullanıcıların oturum süreleri histogramı",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 16, "x": 8, "y": 8 },
+          "targets": [{ "expr": "sum(rate(user_session_duration_seconds_bucket[5m])) by (le)", "legendFormat": "{{le}}s", "refId": "A" }],
+          "fieldConfig": {
+            "defaults": {
+              "custom": { "fillOpacity": 30, "gradientMode": "opacity", "lineWidth": 2 },
+              "unit": "s"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "👤 Aktif Oturum Sayısı",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 16 },
+          "targets": [{ "expr": "user_active_sessions", "legendFormat": "", "refId": "A" }],
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "super-light-blue" },
+              "unit": "none"
+            }
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+        },
+        {
+          "id": 6,
+          "title": "🔥 Saniye Başına İstek (RPS)",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 20, "x": 4, "y": 16 },
+          "targets": [{ "expr": "sum(rate(http_requests_received_total[1m])) by (job)", "legendFormat": "{{job}}", "refId": "A" }],
+          "fieldConfig": {
+            "defaults": {
+              "custom": { "fillOpacity": 20, "gradientMode": "opacity", "lineWidth": 2 },
+              "unit": "reqps"
+            }
+          }
+        },
+        {
+          "id": 7,
+          "title": "☁️ Mikroservis Sağlık Durumu (Up/Down)",
+          "type": "status-history",
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 24 },
+          "targets": [{ "expr": "up{job=~\"$service\"}", "legendFormat": "{{job}}", "refId": "A" }],
+          "options": { "showValue": "never" }
+        }
+      ],
+      "schemaVersion": 39,
+      "version": 3,
+      "editable": true
+    }

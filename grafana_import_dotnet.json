@@ -1,0 +1,15 @@
+{
+  "dashboard": {"id": null},
+  "folderId": 0,
+  "overwrite": true,
+  "inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "value": "Prometheus"
+    }
+  ],
+  "gnetId": 10915,
+  "version": 1
+}

@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+option csharp_namespace = "HR.Shared.Contracts.Grpc";
+
+package user;
+
+// Kullanıcı profil bilgilerini çeken gRPC servisi
+service UserGrpcService {
+  // Kullanıcı ID ile profil bilgisini getirir (Unary)
+  rpc GetUserProfile (GetUserProfileRequest) returns (GetUserProfileResponse);
+}
+
+message GetUserProfileRequest {
+  string user_id = 1;
+}
+
+message GetUserProfileResponse {
+  string user_id = 1;
+  string email = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string role = 5;
+  bool found = 6;
+}

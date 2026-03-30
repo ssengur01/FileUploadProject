@@ -1,0 +1,310 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "hr-premium-tr-v2",
+    "title": "🏢 HR Mikroservis - Tam Analitik Paneli",
+    "description": "Tüm mikroservislerin detaylı izleme paneli - Cihaz, Sayfa, Oturum, Performans",
+    "tags": ["hr", "premium", "türkçe"],
+    "timezone": "browser",
+    "refresh": "10s",
+    "time": { "from": "now-3h", "to": "now" },
+    "annotations": { "list": [] },
+    "templating": { "list": [] },
+    "panels": [
+      {
+        "id": 100,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 0 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:8px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:8px;'><h2 style='margin:0;color:white;font-family:Inter,sans-serif;'>🏢 HR Mikroservis Platformu — Anlık Sistem Durumu</h2></div>" }
+      },
+
+      {
+        "id": 1,
+        "title": "🟢 Çalışan Pod Sayısı",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 0, "y": 2 },
+        "targets": [{ "expr": "count(kube_pod_status_phase{namespace='hr-system', phase='Running'} == 1)", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "#37872d" },
+            "thresholds": { "steps": [{"color": "#37872d", "value": null}] },
+            "unit": "none"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background", "graphMode": "none" }
+      },
+      {
+        "id": 2,
+        "title": "🔴 Sorunlu Pod Sayısı",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 4, "y": 2 },
+        "targets": [{ "expr": "count(kube_pod_status_phase{namespace='hr-system', phase=~'Failed|Pending'} == 1) OR on() vector(0)", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "thresholds" },
+            "thresholds": { "steps": [{"color": "#37872d", "value": null}, {"color": "#f2495c", "value": 1}] }
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background", "graphMode": "none" }
+      },
+      {
+        "id": 3,
+        "title": "🔄 Toplam Yeniden Başlatma",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 8, "y": 2 },
+        "targets": [{ "expr": "sum(kube_pod_container_status_restarts_total{namespace='hr-system'})", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "thresholds" },
+            "thresholds": { "steps": [{"color": "#37872d", "value": null}, {"color": "#ff9830", "value": 5}, {"color": "#f2495c", "value": 20}] }
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background", "graphMode": "none" }
+      },
+      {
+        "id": 4,
+        "title": "💾 Toplam Bellek Kullanımı",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 12, "y": 2 },
+        "targets": [{ "expr": "sum(container_memory_working_set_bytes{namespace='hr-system', container!='', container!='POD'})", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "#8f3bb8" },
+            "thresholds": { "steps": [{"color": "#8f3bb8", "value": null}] },
+            "unit": "bytes"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background", "graphMode": "none" }
+      },
+      {
+        "id": 5,
+        "title": "✅ Başarılı İstek (200/201)",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 16, "y": 2 },
+        "targets": [{ "expr": "sum(http_request_duration_seconds_count{code=~'2..'})", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "#73bf69" },
+            "thresholds": { "steps": [{"color": "#73bf69", "value": null}] }
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background", "graphMode": "none" }
+      },
+      {
+        "id": 6,
+        "title": "❌ Başarısız İstek (4xx/5xx)",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 20, "y": 2 },
+        "targets": [{ "expr": "sum(http_request_duration_seconds_count{code=~'4..|5..'}) OR on() vector(0)", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "thresholds" },
+            "thresholds": { "steps": [{"color": "#73bf69", "value": null}, {"color": "#ff9830", "value": 10}, {"color": "#f2495c", "value": 100}] }
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background", "graphMode": "none" }
+      },
+
+      {
+        "id": 101,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 6 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:6px;background:linear-gradient(135deg,#11998e 0%,#38ef7d 100%);border-radius:8px;'><h3 style='margin:0;color:white;font-family:Inter,sans-serif;'>📍 Sayfa Ziyaret Analizi & HTTP İstek Trafiği</h3></div>" }
+      },
+
+      {
+        "id": 10,
+        "title": "📍 HTTP Durum Kodu Dağılımı (Başarı vs Hata)",
+        "type": "piechart",
+        "gridPos": { "h": 10, "w": 8, "x": 0, "y": 8 },
+        "targets": [{ "expr": "sum by (code) (http_request_duration_seconds_count)", "legendFormat": "HTTP {{code}}" }],
+        "options": { "legend": { "displayMode": "table", "placement": "right", "values": ["value", "percent"] }, "tooltip": { "mode": "single" }, "pieType": "donut" },
+        "fieldConfig": { 
+          "defaults": { "color": { "mode": "palette-classic" } },
+          "overrides": [
+            { "matcher": { "id": "byName", "options": "HTTP 200" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#73bf69" } }] },
+            { "matcher": { "id": "byName", "options": "HTTP 401" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#f2495c" } }] },
+            { "matcher": { "id": "byName", "options": "HTTP 201" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#56a64b" } }] }
+          ]
+        }
+      },
+      {
+        "id": 11,
+        "title": "📊 En Çok Ziyaret Edilen API Sayfaları (Son 1 Saat)",
+        "type": "bargauge",
+        "gridPos": { "h": 10, "w": 16, "x": 8, "y": 8 },
+        "targets": [{ "expr": "topk(15, sum by (controller, action) (increase(http_request_duration_seconds_count[1h])))", "legendFormat": "{{controller}}/{{action}}" }],
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient", "showUnfilled": true },
+        "fieldConfig": { "defaults": { "color": { "mode": "continuous-BlYlRd" }, "min": 0 } }
+      },
+
+      {
+        "id": 102,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 18 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:6px;background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%);border-radius:8px;'><h3 style='margin:0;color:white;font-family:Inter,sans-serif;'>⏱️ Performans & Oturum Süresi Analizi</h3></div>" }
+      },
+
+      {
+        "id": 20,
+        "title": "⏱️ Ortalama İstek İşleme Süresi (Servis Bazlı)",
+        "type": "gauge",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 20 },
+        "targets": [{ "expr": "(sum(rate(http_request_duration_seconds_sum{code='200'}[5m])) / sum(rate(http_request_duration_seconds_count{code='200'}[5m]))) * 1000", "legendFormat": "Ort. Yanıt Süresi" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ms",
+            "min": 0, "max": 2000,
+            "thresholds": { "steps": [{"color": "#37872d", "value": null}, {"color": "#ff9830", "value": 500}, {"color": "#f2495c", "value": 1000}] }
+          }
+        }
+      },
+      {
+        "id": 21,
+        "title": "📈 Anlık İstek Trafiği (RPS - Saniye Başına İstek)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 16, "x": 8, "y": 20 },
+        "targets": [
+          { "expr": "sum(rate(http_request_duration_seconds_count{code='200'}[1m]))", "legendFormat": "✅ Başarılı (200)" },
+          { "expr": "sum(rate(http_request_duration_seconds_count{code='401'}[1m]))", "legendFormat": "🔒 Yetkisiz (401)" },
+          { "expr": "sum(rate(http_request_duration_seconds_count{code=~'5..'}[1m]))", "legendFormat": "💥 Sunucu Hatası (5xx)" }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "custom": { "fillOpacity": 20, "gradientMode": "opacity", "lineWidth": 2, "showPoints": "never" },
+            "unit": "reqps"
+          },
+          "overrides": [
+            { "matcher": { "id": "byName", "options": "✅ Başarılı (200)" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#73bf69" } }] },
+            { "matcher": { "id": "byName", "options": "🔒 Yetkisiz (401)" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#ff9830" } }] },
+            { "matcher": { "id": "byName", "options": "💥 Sunucu Hatası (5xx)" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#f2495c" } }] }
+          ]
+        },
+        "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["sum", "lastNotNull"] } }
+      },
+
+      {
+        "id": 103,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 28 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:6px;background:linear-gradient(135deg,#4facfe 0%,#00f2fe 100%);border-radius:8px;'><h3 style='margin:0;color:white;font-family:Inter,sans-serif;'>💻 Kaynak Kullanımı — CPU & Bellek (Servis Bazlı)</h3></div>" }
+      },
+
+      {
+        "id": 30,
+        "title": "💾 Servis Bazlı Bellek Kullanımı (Canlı)",
+        "type": "timeseries",
+        "gridPos": { "h": 10, "w": 12, "x": 0, "y": 30 },
+        "targets": [{ "expr": "sum by (container) (container_memory_working_set_bytes{namespace='hr-system', container!='', container!='POD'})", "legendFormat": "{{container}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "bytes",
+            "custom": { "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "gradientMode": "scheme" }
+          }
+        },
+        "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "max"], "sortBy": "Last *", "sortDesc": true } }
+      },
+      {
+        "id": 31,
+        "title": "⚡ Servis Bazlı CPU Kullanımı (Canlı)",
+        "type": "timeseries",
+        "gridPos": { "h": 10, "w": 12, "x": 12, "y": 30 },
+        "targets": [{ "expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace='hr-system', container!='', container!='POD'}[5m]))", "legendFormat": "{{container}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "custom": { "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "gradientMode": "scheme" }
+          }
+        },
+        "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "max"], "sortBy": "Last *", "sortDesc": true } }
+      },
+
+      {
+        "id": 104,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 40 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:6px;background:linear-gradient(135deg,#fa709a 0%,#fee140 100%);border-radius:8px;'><h3 style='margin:0;color:white;font-family:Inter,sans-serif;'>🔁 Yeniden Başlatma & Ağ Trafiği</h3></div>" }
+      },
+
+      {
+        "id": 40,
+        "title": "🔁 Pod Yeniden Başlatma Sayısı",
+        "type": "bargauge",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 42 },
+        "targets": [{ "expr": "sort_desc(sum by (container) (kube_pod_container_status_restarts_total{namespace='hr-system'}))", "legendFormat": "{{container}}" }],
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
+        "fieldConfig": { "defaults": { "color": { "mode": "continuous-GrYlRd" } } }
+      },
+      {
+        "id": 41,
+        "title": "📥 Ağ Gelen Trafik (Servis Bazlı)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 8, "y": 42 },
+        "targets": [{ "expr": "sum by (pod) (rate(container_network_receive_bytes_total{namespace='hr-system'}[5m]))", "legendFormat": "{{pod}}" }],
+        "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" } } },
+        "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
+      },
+      {
+        "id": 42,
+        "title": "📤 Ağ Giden Trafik (Servis Bazlı)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 8, "x": 16, "y": 42 },
+        "targets": [{ "expr": "sum by (pod) (rate(container_network_transmit_bytes_total{namespace='hr-system'}[5m]))", "legendFormat": "{{pod}}" }],
+        "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" } } },
+        "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
+      },
+
+      {
+        "id": 105,
+        "title": "",
+        "type": "text",
+        "gridPos": { "h": 2, "w": 24, "x": 0, "y": 50 },
+        "options": { "mode": "html", "content": "<div style='text-align:center;padding:6px;background:linear-gradient(135deg,#a18cd1 0%,#fbc2eb 100%);border-radius:8px;'><h3 style='margin:0;color:white;font-family:Inter,sans-serif;'>📋 Deployment Detayları & HTTP Metod Dağılımı</h3></div>" }
+      },
+
+      {
+        "id": 50,
+        "title": "📋 Deployment Replica Durumu",
+        "type": "table",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 52 },
+        "targets": [
+          { "expr": "kube_deployment_status_replicas{namespace='hr-system'}", "format": "table", "instant": true, "refId": "A" },
+          { "expr": "kube_deployment_status_replicas_ready{namespace='hr-system'}", "format": "table", "instant": true, "refId": "B" },
+          { "expr": "kube_deployment_status_replicas_available{namespace='hr-system'}", "format": "table", "instant": true, "refId": "C" }
+        ],
+        "transformations": [
+          { "id": "seriesToColumns", "options": { "byField": "deployment" } },
+          { "id": "organize", "options": { "excludeByName": { "Time": true, "Time 1": true, "Time 2": true, "Time 3": true, "__name__": true, "__name__ 1": true, "__name__ 2": true, "__name__ 3": true, "instance": true, "instance 1": true, "instance 2": true, "instance 3": true, "job": true, "job 1": true, "job 2": true, "job 3": true, "namespace": true, "namespace 1": true, "namespace 2": true, "namespace 3": true }, "renameByName": { "deployment": "📦 Servis", "Value #A": "Toplam Replica", "Value #B": "Hazır", "Value #C": "Kullanılabilir" } } }
+        ],
+        "fieldConfig": { "defaults": { "custom": { "align": "center" } } }
+      },
+      {
+        "id": 51,
+        "title": "🔀 HTTP Metod Dağılımı (GET/POST/PUT/DELETE)",
+        "type": "piechart",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 52 },
+        "targets": [{ "expr": "sum by (method) (http_request_duration_seconds_count)", "legendFormat": "{{method}}" }],
+        "options": { "legend": { "displayMode": "table", "placement": "right", "values": ["value", "percent"] }, "tooltip": { "mode": "single" }, "pieType": "donut" },
+        "fieldConfig": { 
+          "defaults": { "color": { "mode": "palette-classic" } },
+          "overrides": [
+            { "matcher": { "id": "byName", "options": "GET" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#3274d9" } }] },
+            { "matcher": { "id": "byName", "options": "POST" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#73bf69" } }] },
+            { "matcher": { "id": "byName", "options": "PUT" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#ff9830" } }] },
+            { "matcher": { "id": "byName", "options": "DELETE" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#f2495c" } }] }
+          ]
+        }
+      }
+    ],
+    "schemaVersion": 39,
+    "version": 1,
+    "editable": true
+  },
+  "folderId": 0,
+  "overwrite": true
+}

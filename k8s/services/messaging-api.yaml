@@ -1,0 +1,230 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: messaging-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: messaging-api
+  template:
+    metadata:
+      labels:
+        app: messaging-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+      - name: messaging-api
+        image: hr-messaging-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: common-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: messaging-api
+  namespace: hr-system
+  labels:
+    app: messaging-api
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+  selector:
+    app: messaging-api
+---
+# Gmail API
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gmail-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gmail-api
+  template:
+    metadata:
+      labels:
+        app: gmail-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+      - name: gmail-api
+        image: hr-gmail-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: common-config
+        env:
+        - name: Gmail__User
+          value: "svvlsengur@gmail.com"
+        - name: Gmail__Password
+          value: "seej ayvz rzhl ncyu"
+        - name: Gmail__DisplayName
+          value: "HR System"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gmail-api
+  namespace: hr-system
+  labels:
+    app: gmail-api
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+  selector:
+    app: gmail-api
+---
+# SMS API
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sms-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sms-api
+  template:
+    metadata:
+      labels:
+        app: sms-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+      - name: sms-api
+        image: hr-sms-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: common-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sms-api
+  namespace: hr-system
+  labels:
+    app: sms-api
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+  selector:
+    app: sms-api
+---
+# WhatsApp API
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whatsapp-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: whatsapp-api
+  template:
+    metadata:
+      labels:
+        app: whatsapp-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+      - name: whatsapp-api
+        image: hr-whatsapp-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: common-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: whatsapp-api
+  namespace: hr-system
+  labels:
+    app: whatsapp-api
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+  selector:
+    app: whatsapp-api
+---
+# Telegram API
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telegram-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: telegram-api
+  template:
+    metadata:
+      labels:
+        app: telegram-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+      - name: telegram-api
+        image: hr-telegram-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: common-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: telegram-api
+  namespace: hr-system
+  labels:
+    app: telegram-api
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+  selector:
+    app: telegram-api

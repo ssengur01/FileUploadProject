@@ -1,0 +1,114 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "hr-premium-app-analytics",
+    "title": "HR Mikroservis - Premium Uygulama Analitiği",
+    "description": "Profesyonel uygulama metrikleri: Cihaz Tipleri, Popüler Sayfalar ve Kullanıcı Davranışları",
+    "tags": ["hr", "premium", "analytics", "tr"],
+    "timezone": "browser",
+    "refresh": "5s",
+    "time": { "from": "now-3h", "to": "now" },
+    "templating": {
+      "list": [
+        {
+          "name": "service",
+          "type": "query",
+          "query": "label_values(http_requests_received_total, job)",
+          "datasource": "Prometheus",
+          "refresh": 1,
+          "multi": true,
+          "includeAll": true,
+          "allValue": ".*"
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "📱 Cihaz Dağılımı (Masaüstü vs Mobil)",
+        "type": "piechart",
+        "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+        "targets": [{ "expr": "sum(http_requests_received_total) by (device)", "legendFormat": "{{device}}" }],
+        "options": { "legend": { "displayMode": "list", "placement": "right" }, "tooltip": { "mode": "single" } },
+        "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } } }
+      },
+      {
+        "id": 2,
+        "title": "📍 En Çok Ziyaret Edilen Sayfalar (API Uç Noktaları)",
+        "type": "bargauge",
+        "gridPos": { "h": 8, "w": 16, "x": 8, "y": 0 },
+        "targets": [{ "expr": "topk(10, sum(increase(http_requests_received_total[1h])) by (endpoint))", "legendFormat": "{{endpoint}}" }],
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "displayMode": "gradient" },
+        "fieldConfig": { "defaults": { "color": { "mode": "continuous-GrYlRd" } } }
+      },
+      {
+        "id": 3,
+        "title": "⏱️ Ortalama İstek İşleme Süresi (ms)",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 0, "y": 8 },
+        "targets": [{ "expr": "rate(http_request_duration_seconds_sum[5m]) / rate(http_request_duration_seconds_count[5m]) * 1000", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ms",
+            "thresholds": { "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 200}, {"color": "red", "value": 500}] }
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["mean"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 4,
+        "title": "🔥 Saniye Başına İstek (RPS)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 20, "x": 4, "y": 8 },
+        "targets": [{ "expr": "sum(rate(http_requests_received_total[1m])) by (job)", "legendFormat": "{{job}}" }],
+        "fieldConfig": {
+          "defaults": {
+            "custom": { "fillOpacity": 20, "gradientMode": "opacity", "lineWidth": 2 },
+            "unit": "reqps"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "👤 Tahmini Aktif Oturum Sayısı",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 4, "x": 0, "y": 12 },
+        "targets": [{ "expr": "count(count by (instance) (http_requests_received_total))", "legendFormat": "" }],
+        "fieldConfig": {
+          "defaults": {
+            "color": { "mode": "fixed", "fixedColor": "super-light-blue" },
+            "unit": "none"
+          }
+        },
+        "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "value", "colorMode": "background" }
+      },
+      {
+        "id": 6,
+        "title": "📈 Hata Oranları (Non-2xx)",
+        "type": "gauge",
+        "gridPos": { "h": 8, "w": 6, "x": 0, "y": 16 },
+        "targets": [{ "expr": "sum(rate(http_requests_received_total{code!~\"2..\"}[5m])) / sum(rate(http_requests_received_total[5m])) * 100", "legendFormat": "Hata %" }],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0, "max": 10,
+            "thresholds": { "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 2}, {"color": "red", "value": 5}] }
+          }
+        }
+      },
+      {
+        "id": 7,
+        "title": "☁️ Mikroservis Sağlık Durumu (Up/Down)",
+        "type": "status-history",
+        "gridPos": { "h": 8, "w": 18, "x": 6, "y": 16 },
+        "targets": [{ "expr": "up{job=~\"$service\"}", "legendFormat": "{{job}}" }],
+        "options": { "showValue": "never" }
+      }
+    ],
+    "schemaVersion": 39,
+    "version": 1,
+    "editable": true
+  },
+  "folderId": 0,
+  "overwrite": true
+}
