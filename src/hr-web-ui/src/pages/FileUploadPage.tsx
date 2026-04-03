@@ -92,7 +92,7 @@ export default function FileUploadPage() {
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
         onDrop,
         accept: { 'application/pdf': ['.pdf'] },
-        maxFiles: 10,
+        maxFiles: 120,
     });
 
     const isUploadingAny = tasks.some(t => t.status === 'uploading');
@@ -119,7 +119,7 @@ export default function FileUploadPage() {
                     <p style={{ marginTop: 8 }}>
                         {isDragActive ? 'Dosyaları buraya bırakın...' : 'Dosyalarınızı sürükleyin veya seçin'}
                     </p>
-                    {!isUploadingAny && <p style={{ fontSize: '0.8rem', opacity: 0.7, marginTop: 4 }}>Birden fazla PDF seçebilirsiniz (Maks 10 dosya)</p>}
+                    {!isUploadingAny && <p style={{ fontSize: '0.8rem', opacity: 0.7, marginTop: 4 }}>Birden fazla PDF seçebilirsiniz (Maks 120 dosya)</p>}
                 </div>
             </div>
 

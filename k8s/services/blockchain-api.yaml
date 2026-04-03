@@ -23,6 +23,9 @@ spec:
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080
+        env:
+        - name: Kafka__BootstrapServers
+          value: hr-kafka:9092
         envFrom:
         - configMapRef:
             name: common-config

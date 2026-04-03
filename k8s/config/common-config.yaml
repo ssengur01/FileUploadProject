@@ -10,7 +10,7 @@ data:
   Minio__AccessKey: "minioadmin"
   Minio__SecretKey: "minioadmin"
   Minio__BucketName: "hr-files"
-  Kafka__BootstrapServers: "kafka.infrastructure.svc.cluster.local:9092"
+  Kafka__BootstrapServers: "hr-kafka:9092"
 ---
 apiVersion: v1
 kind: Secret

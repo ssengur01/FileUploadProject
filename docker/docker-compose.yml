@@ -39,6 +39,7 @@ services:
       - KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0
       - KAFKA_NUM_PARTITIONS=3
       - KAFKA_CLUSTER_ID=ciS7a2SDRUuE3H-9rXq99A
+      - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
     networks:
       - hr-network
     volumes:

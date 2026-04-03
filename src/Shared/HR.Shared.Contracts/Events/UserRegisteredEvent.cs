@@ -1,4 +1,4 @@
-using HR.Shared.Messaging.Abstractions;
+using HR.Shared.Core.Interfaces;
 
 namespace HR.Shared.Contracts.Events;
 

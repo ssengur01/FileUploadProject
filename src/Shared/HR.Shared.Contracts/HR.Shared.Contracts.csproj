@@ -8,7 +8,7 @@
 
 
   <ItemGroup>
-    <ProjectReference Include="..\HR.Shared.Messaging\HR.Shared.Messaging.csproj" />
+    <ProjectReference Include="..\HR.Shared.Core\HR.Shared.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HR.Shared.Core\HR.Shared.Core.csproj" />
+    <ProjectReference Include="..\HR.Shared.Contracts\HR.Shared.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-api-service
+  namespace: hr-system
+spec:
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: grpc
+      port: 8082
+      targetPort: 8082
+  selector:
+    app: user-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-api
+  template:
+    metadata:
+      labels:
+        app: user-api
+    spec:
+      containers:
+      - name: user-api
+        image: hr-user-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        - containerPort: 8082
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: Docker
+        - name: ConnectionStrings__DefaultConnection
+          value: "Host=postgres-service.hr-system.svc.cluster.local;Database=hr-system-db;Username=postgres;Password=postgres123"
+        - name: Kafka__BootstrapServers
+          value: kafka-headless.hr-system.svc.cluster.local:9092
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-api-service
+  namespace: hr-system
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: identity-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: identity-api
+  template:
+    metadata:
+      labels:
+        app: identity-api
+    spec:
+      containers:
+      - name: identity-api
+        image: hr-identity-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: Docker
+        - name: ASPNETCORE_URLS
+          value: http://+:8080
+        - name: ConnectionStrings__DefaultConnection
+          value: "Host=postgres-service.hr-system.svc.cluster.local;Database=hr-system-db;Username=postgres;Password=postgres123"
+        - name: Kafka__BootstrapServers
+          value: kafka-headless.hr-system.svc.cluster.local:9092

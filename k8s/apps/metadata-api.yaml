@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: metadata-api-service
+  namespace: hr-system
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: metadata-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metadata-api
+  namespace: hr-system
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: metadata-api
+  template:
+    metadata:
+      labels:
+        app: metadata-api
+    spec:
+      containers:
+      - name: metadata-api
+        image: hr-metadata-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: Docker
+        - name: ASPNETCORE_URLS
+          value: http://+:8080
+        - name: Kafka__BootstrapServers
+          value: hr-kafka:9092
+        - name: UserGrpc__BaseUrl
+          value: http://user-api-service.hr-system.svc.cluster.local:8082
+        - name: ConnectionStrings__DefaultConnection
+          value: "Host=postgres-service.hr-system.svc.cluster.local;Database=hr-system-db;Username=postgres;Password=postgres123"
+        - name: Elasticsearch__Uri
+          value: http://elasticsearch-service.hr-system.svc.cluster.local:9200
+        - name: Logging__LogLevel__MassTransit
+          value: Debug

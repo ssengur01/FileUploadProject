@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: blockchain-api-service
+  namespace: hr-system
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: blockchain-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blockchain-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blockchain-api
+  template:
+    metadata:
+      labels:
+        app: blockchain-api
+    spec:
+      containers:
+      - name: blockchain-api
+        image: hr-blockchain-api:latest
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: Docker
+        - name: Kafka__BootstrapServers
+          value: kafka-headless.hr-system.svc.cluster.local:9092
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-api-service
+  namespace: hr-system
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: notification-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-api
+  template:
+    metadata:
+      labels:
+        app: notification-api
+    spec:
+      containers:
+      - name: notification-api
+        image: hr-notification-api:latest
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: Docker
+        - name: Kafka__BootstrapServers
+          value: kafka-headless.hr-system.svc.cluster.local:9092
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: messaging-api-service
+  namespace: hr-system
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: messaging-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: messaging-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: messaging-api
+  template:
+    metadata:
+      labels:
+        app: messaging-api
+    spec:
+      containers:
+      - name: messaging-api
+        image: hr-messaging-api:latest
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: Docker
+        - name: Kafka__BootstrapServers
+          value: kafka-headless.hr-system.svc.cluster.local:9092
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gmail-api-service
+  namespace: hr-system
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: gmail-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gmail-api
+  namespace: hr-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gmail-api
+  template:
+    metadata:
+      labels:
+        app: gmail-api
+    spec:
+      containers:
+      - name: gmail-api
+        image: hr-gmail-api:latest
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: Docker
+        - name: Kafka__BootstrapServers
+          value: kafka-headless.hr-system.svc.cluster.local:9092
+        - name: Gmail__User
+          value: svvlsengur@gmail.com
+        - name: Gmail__Password
+          value: "seej ayvz rzhl ncyu"
+        - name: Gmail__DisplayName
+          value: "HR System"

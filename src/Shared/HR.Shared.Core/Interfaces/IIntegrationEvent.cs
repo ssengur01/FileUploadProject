@@ -1,5 +1,4 @@
-namespace HR.Shared.Messaging.Abstractions;
-
+namespace HR.Shared.Core.Interfaces;
 
 public interface IIntegrationEvent
 {
