@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kubernets-gmail
+  namespace: hr-project
+spec:
+  schedule: "0 7 * * *" # UTC 07:00 (Türkiye Saati ile 10:00)
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: kubernets-gmail
+            image: hr-report-worker:latest
+            imagePullPolicy: IfNotPresent
+            env:
+            - name: ConnectionStrings__FileUploadConnection
+              value: "Host=host.docker.internal;Database=hr_fileupload_db;Username=postgres;Password=postgres"
+            - name: ConnectionStrings__UserConnection
+              value: "Host=host.docker.internal;Database=hr_user_db;Username=postgres;Password=postgres"
+            - name: EmailSettings__SmtpHost
+              value: "smtp.gmail.com"
+            - name: EmailSettings__SmtpPort
+              value: "587"
+            - name: EmailSettings__SmtpUser
+              value: "sengursevval03@gmail.com"
+            - name: EmailSettings__SmtpPass
+              valueFrom:
+                secretKeyRef:
+                  name: smtp-secrets
+                  key: smtp-password
+            - name: EmailSettings__FromEmail
+              value: "sengursevval03@gmail.com"
+            - name: EmailSettings__ToEmail
+              value: "sengursevval03@gmail.com"
+          restartPolicy: OnFailure

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-HR.ReportWorker-d1d17cce-485c-4da6-9eb1-711180e8cd73</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="4.15.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.1" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\HR.Shared.Infrastructure\HR.Shared.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Shared\HR.Shared.Contracts\HR.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\FileUpload\HR.FileUpload.Infrastructure\HR.FileUpload.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\User\HR.User.Infrastructure\HR.User.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\FileUpload\HR.FileUpload.Domain\HR.FileUpload.Domain.csproj" />
+    <ProjectReference Include="..\..\User\HR.User.Domain\HR.User.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -34,5 +34,19 @@ public class UserDbContext : BaseDbContext
             
             entity.Ignore(u => u.FullName);
         });
+
+        // Seed Admin Profile
+        modelBuilder.Entity<UserProfile>().HasData(new UserProfile
+        {
+            Id = Guid.Parse("f47ac10b-58cc-4372-a567-0e02b2c3d479"),
+            IdentityId = Guid.Parse("d6e8b4e7-8f5a-4b9d-bcbc-7a2e8c1d5e3f"),
+            Email = "sengursevval03@gmail.com",
+            FirstName = "Sevval",
+            LastName = "Sengur",
+            Role = UserRoles.Admin,
+            Department = "IT",
+            Position = "Admin",
+            IsActive = true
+        });
     }
 }
