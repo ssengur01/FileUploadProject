@@ -19,7 +19,7 @@ public class SearchMetadataQueryHandler : IRequestHandler<SearchMetadataQuery, R
         if (string.IsNullOrWhiteSpace(request.Query))
             return Result<List<ElasticSearchResultDto>>.Failure("Arama terimi boş olamaz.");
 
-        var results = await _elasticSearch.SearchAsync(request.Query, request.Take, cancellationToken);
+        var results = await _elasticSearch.SearchAsync(request.Query, request.Take, request.UserId, cancellationToken);
         return Result<List<ElasticSearchResultDto>>.Success(results);
     }
 }

@@ -34,14 +34,13 @@ public class MetadataController : ControllerBase
         return result.Succeeded ? Ok(result) : NotFound(result);
     }
 
-    
     [HttpGet("search")]
     public async Task<ActionResult<Result<List<ElasticSearchResultDto>>>> Search(
         [FromQuery] string q,
         [FromQuery] int take = 20,
         CancellationToken cancellationToken = default)
     {
-        var result = await _mediator.Send(new SearchMetadataQuery(q, take), cancellationToken);
+        var result = await _mediator.Send(new SearchMetadataQuery(q, take, _currentUser.UserId), cancellationToken);
         return result.Succeeded ? Ok(result) : BadRequest(result);
     }
 
@@ -63,7 +62,7 @@ public class MetadataController : ControllerBase
     [HttpGet("analytics")]
     public async Task<IActionResult> Analytics()
     {
-        var result = await _mediator.Send(new GetAnalyticsQuery());
+        var result = await _mediator.Send(new GetAnalyticsQuery(_currentUser.UserId));
         return Ok(result);
     }
 

@@ -109,7 +109,7 @@ export default function DashboardPage() {
     return (
         <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-                <h1>Hoş geldiniz, <span style={{ color: 'var(--accent)' }}>{user?.firstName ?? 'Kullanıcı'}</span> 👋</h1>
+                <h1>Hoş geldiniz, <span style={{ color: 'var(--accent)' }}>{user?.firstName ?? '...'}</span> 👋</h1>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     {user?.role === 'Admin' && (
                         <button
@@ -148,7 +148,7 @@ export default function DashboardPage() {
                 <div className="card stat-card" style={{ background: 'linear-gradient(145deg, rgba(30,30,46,1) 0%, rgba(35,35,55,1) 100%)', border: '1px solid rgba(136,146,176,0.1)' }}>
                     <Users size={24} color="#ec4899" />
                     <div className="stat-value" style={{ fontSize: '1.5rem', marginTop: 8 }}>
-                        {user?.role === 'Employee' ? 'Personel' : (user?.role === 'Admin' ? 'Yönetici' : (user?.role ?? '—'))}
+                        {!user ? 'Hazırlanıyor...' : (user.role === 'Employee' ? 'Personel' : (user.role === 'Admin' ? 'Yönetici' : user.role))}
                     </div>
                     <div className="stat-label">Yetki Seviyesi</div>
                 </div>

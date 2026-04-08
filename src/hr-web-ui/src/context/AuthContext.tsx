@@ -27,8 +27,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const fetchUser = useCallback(async () => {
         try {
             const { data } = await usersApi.getMe();
-            setUser(data.data ?? data);
-        } catch {
+            // Sadece başarılı sonuçlarda ve veri varsa user state'ini güncelle
+            if (data.succeeded && data.data) {
+                setUser(data.data);
+            } else {
+                // Profil henüz oluşmamış olabilir (Race condition), state'i temiz tut
+                setUser(null);
+            }
+        } catch (error) {
+            console.error("Profil getirme hatası:", error);
             setUser(null);
         }
     }, []);

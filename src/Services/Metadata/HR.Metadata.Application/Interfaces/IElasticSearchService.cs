@@ -15,7 +15,7 @@ public interface IElasticSearchService
     Task IndexDocumentAsync(ElasticDocumentDto document, CancellationToken cancellationToken = default);
 
     /// <summary>Full-text arama — content, fileName, author, title ve uniqueId üzerinde çalışır.</summary>
-    Task<List<ElasticSearchResultDto>> SearchAsync(string query, int take = 20, CancellationToken cancellationToken = default);
+    Task<List<ElasticSearchResultDto>> SearchAsync(string query, int take = 20, Guid? userId = null, CancellationToken cancellationToken = default);
 
     /// <summary>UniqueId'ye göre tek belge getirir.</summary>
     Task<ElasticDocumentDto?> GetByUniqueIdAsync(string uniqueId, CancellationToken cancellationToken = default);
@@ -33,7 +33,7 @@ public interface IElasticSearchService
     Task UpdateBlockchainStatusAsync(string uniqueId, string status, string txId, CancellationToken cancellationToken = default);
 
     /// <summary>Etiket dağılımı (Pie Chart) ve yükleme trendleri (Line Chart) verilerini döner.</summary>
-    Task<DashboardAnalyticsDto> GetAnalyticsAsync(CancellationToken cancellationToken = default);
+    Task<DashboardAnalyticsDto> GetAnalyticsAsync(Guid? userId = null, CancellationToken cancellationToken = default);
 }
 
 public class DashboardAnalyticsDto

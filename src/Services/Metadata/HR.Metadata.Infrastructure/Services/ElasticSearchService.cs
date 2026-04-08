@@ -81,45 +81,52 @@ public class ElasticSearchService : IElasticSearchService
         }
     }
 
-    public async Task<List<ElasticSearchResultDto>> SearchAsync(string query, int take = 20, CancellationToken cancellationToken = default)
+    public async Task<List<ElasticSearchResultDto>> SearchAsync(string query, int take = 20, Guid? userId = null, CancellationToken cancellationToken = default)
     {
         var response = await _client.SearchAsync<ElasticDocumentDto>(s => s
             .Index(IndexName)
             .Size(take)
             .Query(q => q
                 .Bool(b => b
-                    .Should(
-                        // 1. Kısmi aramalar ve büyük/küçük harf duyarsız genel arama (Dosya adı, içerik vb. için)
-                        bs => bs.QueryString(qs => qs
-                            .Fields(f => f
-                                .Field(d => d.FileName, boost: 2)
-                                .Field(d => d.Author, boost: 1.5)
-                                .Field(d => d.Title, boost: 1.5)
-                                .Field(d => d.Subject)
-                                .Field(d => d.Content))
-                            .Query($"*{query}*")
-                            .AnalyzeWildcard(true)
-                        ),
-                        // 2. Kısmi kelime eşleşmeleri (Daha doğal bir metin araması için)
-                        bs => bs.MultiMatch(m => m
-                            .Fields(f => f
-                                .Field(d => d.FileName, boost: 2)
-                                .Field(d => d.Author, boost: 1.5)
-                                .Field(d => d.Title, boost: 1.5)
-                                .Field(d => d.Subject)
-                                .Field(d => d.Content))
-                            .Query(query)
-                            .Type(TextQueryType.PhrasePrefix)
-                        ),
-                        // 3. UniqueId için özel Case-Insensitive eşleşme (keyword alanı olduğu için)
-                        bs => bs.Wildcard(w => w
-                            .Field(d => d.UniqueId)
-                            .Value($"*{query}*")
-                            .CaseInsensitive(true)
-                            .Boost(3)
+                    .Must(m => m
+                        .Bool(innerBool => innerBool
+                            .Should(
+                                // 1. Kısmi aramalar ve büyük/küçük harf duyarsız genel arama (Dosya adı, içerik vb. için)
+                                bs => bs.QueryString(qs => qs
+                                    .Fields(f => f
+                                        .Field(d => d.FileName, boost: 2)
+                                        .Field(d => d.Author, boost: 1.5)
+                                        .Field(d => d.Title, boost: 1.5)
+                                        .Field(d => d.Subject)
+                                        .Field(d => d.Content))
+                                    .Query($"*{query}*")
+                                    .AnalyzeWildcard(true)
+                                ),
+                                // 2. Kısmi kelime eşleşmeleri (Daha doğal bir metin araması için)
+                                bs => bs.MultiMatch(m => m
+                                    .Fields(f => f
+                                        .Field(d => d.FileName, boost: 2)
+                                        .Field(d => d.Author, boost: 1.5)
+                                        .Field(d => d.Title, boost: 1.5)
+                                        .Field(d => d.Subject)
+                                        .Field(d => d.Content))
+                                    .Query(query)
+                                    .Type(TextQueryType.PhrasePrefix)
+                                ),
+                                // 3. UniqueId için özel Case-Insensitive eşleşme (keyword alanı olduğu için)
+                                bs => bs.Wildcard(w => w
+                                    .Field(d => d.UniqueId)
+                                    .Value($"*{query}*")
+                                    .CaseInsensitive(true)
+                                    .Boost(3)
+                                )
+                            )
+                            .MinimumShouldMatch(1)
                         )
                     )
-                    .MinimumShouldMatch(1)
+                    .Filter(f => userId.HasValue 
+                        ? f.Term(t => t.Field(field => field.UserId).Value(userId.Value)) 
+                        : null)
                 ))
             .Highlight(h => h
                 .PreTags("<em style='color: var(--accent); font-weight: bold;'>")
@@ -251,14 +258,21 @@ public class ElasticSearchService : IElasticSearchService
         }
     }
 
-    public async Task<DashboardAnalyticsDto> GetAnalyticsAsync(CancellationToken cancellationToken = default)
+    public async Task<DashboardAnalyticsDto> GetAnalyticsAsync(Guid? userId = null, CancellationToken cancellationToken = default)
     {
         var result = new DashboardAnalyticsDto();
 
         var response = await _client.SearchAsync<ElasticDocumentDto>(s => s
             .Index(IndexName)
             .Size(0) // Veri çekme, sadece aggregation
-            .Query(q => q.Term(t => t.Field(f => f.PageNumber).Value(1))) // Sadece ilk sayfaları say (1 döküman = 1 sayım)
+            .Query(q => q
+                .Bool(b => b
+                    .Must(m => m.Term(t => t.Field(f => f.PageNumber).Value(1))) // Sadece ilk sayfaları say (1 döküman = 1 sayım)
+                    .Filter(f => userId.HasValue 
+                        ? f.Term(t => t.Field(field => field.UserId).Value(userId.Value)) 
+                        : null)
+                )
+            )
             .Aggregations(a => a
                 .Terms("tags_distribution", t => t
                     .Field(f => f.Tags)

@@ -41,81 +41,116 @@ public class UploadFileCommandHandler : IRequestHandler<UploadFileCommand, Resul
 
     public async Task<Result<FileDocumentDto>> Handle(UploadFileCommand request, CancellationToken cancellationToken)
     {
+        return await UploadSingleFileAsync(
+            request.UserId,
+            request.UserEmail,
+            request.FileName,
+            request.ContentType,
+            request.FileSizeBytes,
+            request.FileStream,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Senior Notu: Tekil dosya yükleme mantığını, toplu işlemler tarafından da çağrılabilecek şekilde standardize ettik.
+    /// </summary>
+    public async Task<Result<FileDocumentDto>> UploadSingleFileAsync(
+        Guid userId,
+        string userEmail,
+        string fileName,
+        string contentType,
+        long fileSizeBytes,
+        Stream? fileStream,
+        CancellationToken cancellationToken)
+    {
         // ── 1. Doğrulama ──────────────────────────────────────────────────────
-        if (request.FileStream is null || request.FileSizeBytes == 0)
+        if (fileStream is null || fileSizeBytes == 0)
             return Result<FileDocumentDto>.Failure("Dosya boş veya seçilmedi.");
 
-        if (request.FileSizeBytes > MaxFileSizeBytes)
+        if (fileSizeBytes > MaxFileSizeBytes)
             return Result<FileDocumentDto>.Failure($"Dosya boyutu {MaxFileSizeBytes / 1024 / 1024}MB'ı aşamaz.");
 
-        var extension = Path.GetExtension(request.FileName).ToLowerInvariant();
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
         if (!AllowedExtensions.Contains(extension))
             return Result<FileDocumentDto>.Failure("Sadece PDF dosyaları kabul edilmektedir.");
 
-        if (!AllowedContentTypes.Contains(request.ContentType.ToLowerInvariant()))
+        if (!AllowedContentTypes.Contains(contentType.ToLowerInvariant()))
             return Result<FileDocumentDto>.Failure("Geçersiz içerik türü. Sadece PDF kabul edilmektedir.");
 
-        // ── 1.1 Aynı isimde dosya kontrolü ────────────────────────────────────
-        var alreadyExists = await _fileRepository.ExistsAsync(f => f.UserId == request.UserId && f.FileName == request.FileName, cancellationToken);
+        // ── 1.1 Aynı isimde dosya kontrolü (Idempotency Garantisi) ─────────────
+        var alreadyExists = await _fileRepository.ExistsAsync(f => f.UserId == userId && f.FileName == fileName, cancellationToken);
         if (alreadyExists)
-            return Result<FileDocumentDto>.Failure($"\"{request.FileName}\" isimli dosya zaten mevcut. Lütfen ismini değiştirin veya farklı bir dosya seçin.");
+            return Result<FileDocumentDto>.Failure($"\"{fileName}\" isimli dosya zaten mevcut. Yükleme atlandı.");
 
-        // ── 2. UniqueId üret ──────────────────────────────────────────────────
-        var uniqueId = $"DOC-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..24];
-
-        // ── 3. MinIO bucket ve nesne adları ──────────────────────────────────
-        var bucketName = "hr-documents";
-        var objectName = $"{request.UserId}/{uniqueId}.pdf";
-
-        // ── 4. MinIO'ya yükle ────────────────────────────────────────────────
-        await _minioService.EnsureBucketExistsAsync(bucketName, cancellationToken);
-        var minioUrl = await _minioService.UploadAsync(
-            request.FileStream, request.ContentType, request.FileSizeBytes,
-            bucketName, objectName, cancellationToken);
-
-        _logger.LogInformation("Dosya MinIO'ya yüklendi. Bucket: {Bucket}, Object: {Object}", bucketName, objectName);
-
-        // ── 5. PostgreSQL'e kayıt ─────────────────────────────────────────────
-        var fileDocument = new FileDocument
+        try
         {
-            UniqueId = uniqueId,
-            UserId = request.UserId,
-            FileName = request.FileName,
-            ContentType = request.ContentType,
-            FileSizeBytes = request.FileSizeBytes,
-            MinioObjectUrl = minioUrl,
-            MinioBucketName = bucketName,
-            MinioObjectName = objectName,
-            BlockchainStatus = BlockchainStatusValues.Pending
-        };
+            // ── 2. UniqueId üret ──────────────────────────────────────────────────
+            var uniqueId = $"DOC-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..24];
 
-        await _fileRepository.AddAsync(fileDocument, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+            // ── 3. MinIO bucket ve nesne adları ──────────────────────────────────
+            var bucketName = "hr-documents";
+            var objectName = $"{userId}/{uniqueId}.pdf";
 
-        _logger.LogInformation("Dosya kaydı oluşturuldu. FileId: {FileId}, UniqueId: {UniqueId}",
-            fileDocument.Id, fileDocument.UniqueId);
+            // ── 4. MinIO'ya yükle ────────────────────────────────────────────────
+            await _minioService.EnsureBucketExistsAsync(bucketName, cancellationToken);
+            var minioUrl = await _minioService.UploadAsync(
+                fileStream, contentType, fileSizeBytes,
+                bucketName, objectName, cancellationToken);
 
-        // ── 6. gRPC ile güncel kullanıcı bilgilerini al ───────────────────────
-        var userEmail = request.UserEmail; // Fallback
-        var userProfile = await _userGrpcClient.GetUserProfileAsync(request.UserId, cancellationToken);
-        if (userProfile.Found)
-        {
-            userEmail = userProfile.Email;
-            _logger.LogInformation("[gRPC] Kullanıcı bilgisi gRPC üzerinden doğrulandı: {Email}", userEmail);
+            _logger.LogInformation("Dosya MinIO'ya yüklendi. Bucket: {Bucket}, Object: {Object}", bucketName, objectName);
+
+            // ── 5. PostgreSQL'e kayıt ─────────────────────────────────────────────
+            var fileDocument = new FileDocument
+            {
+                UniqueId = uniqueId,
+                UserId = userId,
+                FileName = fileName,
+                ContentType = contentType,
+                FileSizeBytes = fileSizeBytes,
+                MinioObjectUrl = minioUrl,
+                MinioBucketName = bucketName,
+                MinioObjectName = objectName,
+                BlockchainStatus = BlockchainStatusValues.Pending
+            };
+
+            await _fileRepository.AddAsync(fileDocument, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            _logger.LogInformation("Dosya kaydı oluşturuldu. FileId: {FileId}, UniqueId: {UniqueId}",
+                fileDocument.Id, fileDocument.UniqueId);
+
+            // ── 6. gRPC ile güncel kullanıcı bilgilerini al ───────────────────────
+            var email = userEmail; // Fallback
+            try
+            {
+                var userProfile = await _userGrpcClient.GetUserProfileAsync(userId, cancellationToken);
+                if (userProfile.Found)
+                {
+                    email = userProfile.Email;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[gRPC] Kullanıcı bilgisi alınırken hata oluştu, fallback kullanılıyor: {Email}", email);
+            }
+
+            // ── 7. Kafka'ya FileUploadedEvent publish et ───────────────────────
+            var uploadedEvent = new FileUploadedEvent(
+                fileDocument.Id, fileDocument.UniqueId, fileDocument.UserId,
+                fileDocument.FileName, fileDocument.MinioObjectUrl, email);
+
+            await _eventBus.PublishAsync(uploadedEvent, cancellationToken);
+            _logger.LogInformation("FileUploadedEvent yayınlandı. EventId: {EventId}", uploadedEvent.EventId);
+
+            return Result<FileDocumentDto>.Success(fileDocument.ToDto(), "Dosya başarıyla yüklendi.");
         }
-        else
+        catch (Exception ex)
         {
-            _logger.LogWarning("[gRPC] Kullanıcı bilgisi gRPC üzerinden bulunamadı, fallback kullanılıyor: {Email}", userEmail);
+            _logger.LogError(ex, "Dosya yükleme işlemi sırasında beklenmedik hata. FileName: {FileName}, UserId: {UserId}", 
+                fileName, userId);
+            
+            return Result<FileDocumentDto>.Failure($"{fileName} yüklenirken beklenmedik bir sistem hatası oluştu. Lütfen teknik ekiple iletişime geçin.");
         }
-
-        // ── 7. Kafka'ya FileUploadedEvent publish et ───────────────────────
-        var uploadedEvent = new FileUploadedEvent(
-            fileDocument.Id, fileDocument.UniqueId, fileDocument.UserId,
-            fileDocument.FileName, fileDocument.MinioObjectUrl, userEmail);
-
-        await _eventBus.PublishAsync(uploadedEvent, cancellationToken);
-        _logger.LogInformation("FileUploadedEvent yayınlandı. EventId: {EventId}", uploadedEvent.EventId);
-
-        return Result<FileDocumentDto>.Success(fileDocument.ToDto(), "Dosya başarıyla yüklendi.");
     }
 }
+
