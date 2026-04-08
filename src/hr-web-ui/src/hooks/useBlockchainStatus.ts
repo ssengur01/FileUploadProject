@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { HubConnectionBuilder, HubConnection, LogLevel, HttpTransportType, HubConnectionState } from '@microsoft/signalr';
 import { useQueryClient } from '@tanstack/react-query';
 
-const HUB_URL = import.meta.env.VITE_HUB_URL || 'http://localhost:5000/hubs/notifications';
+const HUB_URL = import.meta.env.VITE_HUB_URL || 'http://localhost:5050/hubs/notifications';
 
 export interface BlockchainPayload {
     message: string;

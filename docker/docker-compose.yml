@@ -317,7 +317,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Docker
       - ASPNETCORE_URLS=http://+:8080
     ports:
-      - "5000:8080"
+      - "5050:8080"
     depends_on:
       - identity-api
       - user-api
