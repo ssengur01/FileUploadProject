@@ -44,10 +44,27 @@ public class GetDocumentSummaryQueryHandler : IRequestHandler<GetDocumentSummary
         }
 
         // 3. Gemini AI'a göndererek özet oluştur
-        var summary = await _taggingService.GenerateSummaryAsync(documentText);
+        string summary;
+        try 
+        {
+            summary = await _taggingService.GenerateSummaryAsync(documentText);
+            
+            // Eğer AI "hata" içeren bir string döndüyse fallback'e düşelim (Bazı implementasyonlar catch yerine string döner)
+            if (summary.Contains("hata oluştu") || summary.Contains("teknik bir sorun") || summary.Contains("limit") || summary.Contains("engellendi"))
+            {
+                throw new Exception("AI Servis hatası: " + summary);
+            }
+        }
+        catch (Exception ex)
+        {
+            // --- PROFESYONEL FALLBACK ---
+            // AI çalışmazsa dökümanın başından bir kesit sunalım.
+            var preview = documentText.Length > 300 ? documentText[..300] + "..." : documentText;
+            summary = "[Otomatik Önizleme] " + preview;
+        }
 
-        // 4. Save to DB Cache if successful
-        if (metadata != null && !summary.Contains("hata oluştu") && !summary.Contains("teknik bir sorun") && !summary.Contains("güvenlik"))
+        // 4. Save to DB Cache if successful and NOT a fallback
+        if (metadata != null && !summary.StartsWith("[Otomatik Önizleme]"))
         {
             metadata.Summary = summary;
             await _metadataRepository.UpdateAsync(metadata, cancellationToken);

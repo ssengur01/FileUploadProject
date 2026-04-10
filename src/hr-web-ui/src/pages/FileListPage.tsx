@@ -2,11 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { filesApi } from '../api/client';
 import { Download, Trash2, FileText, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 
 export default function FileListPage() {
+    const { user } = useAuth();
     const { data, isLoading, refetch } = useQuery({
-        queryKey: ['myFiles'],
+        queryKey: ['myFiles', user?.id],
         queryFn: () => filesApi.getMyFiles(),
+        enabled: !!user,
         refetchInterval: 30000,
     });
 

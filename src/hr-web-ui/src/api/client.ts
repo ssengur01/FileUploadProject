@@ -57,6 +57,7 @@ export const metadataApi = {
   verify: (uniqueId: string) => api.get(`/api/metadata/verify/${uniqueId}`),
   summary: (uniqueId: string) => api.get(`/api/metadata/summary/${uniqueId}`),
   analytics: () => api.get('/api/metadata/analytics'),
+  sync: () => api.post('/api/metadata/sync'),
   syncGhostData: (validUniqueIds: string[]) => api.post('/api/metadata/sync-ghost-data', { validUniqueIds }),
 };
 

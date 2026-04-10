@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { filesApi } from '../api/client';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,21 +7,48 @@ import { Upload, FileX, Loader2, CheckCircle2 } from 'lucide-react';
 
 interface UploadTask {
     id: string;
-    file: File;
+    fileName: string;
+    fileSize: number;
+    file?: File; // Sadece aktif yükleme sırasında var, localStorage'a kaydedilmez
     progress: number;
-    status: 'uploading' | 'success' | 'error';
+    status: 'uploading' | 'success' | 'error' | 'interrupted';
     error?: string;
 }
 
+const STORAGE_KEY = 'hr_upload_tasks';
+
 export default function FileUploadPage() {
-    const [tasks, setTasks] = useState<UploadTask[]>([]);
+    const [tasks, setTasks] = useState<UploadTask[]>(() => {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                // Eğer sayfa yenilendiyse ve durum 'uploading' kalmışsa 'interrupted' olarak işaretle
+                return parsed.map((t: UploadTask) => 
+                    t.status === 'uploading' ? { ...t, status: 'interrupted', error: 'Sayfa yenilendi' } : t
+                );
+            } catch {
+                return [];
+            }
+        }
+        return [];
+    });
+
     const queryClient = useQueryClient();
+
+    // Tasklar değiştikçe localStorage'ı güncelle
+    useEffect(() => {
+        const serializableTasks = tasks.map(({ file, ...rest }) => rest);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(serializableTasks));
+    }, [tasks]);
 
     const onDrop = useCallback(async (acceptedFiles: File[]) => {
         if (acceptedFiles.length === 0) return;
 
         const newTasks: UploadTask[] = acceptedFiles.map(file => ({
             id: Math.random().toString(36).substr(2, 9),
+            fileName: file.name,
+            fileSize: file.size,
             file,
             progress: 0,
             status: 'uploading'
@@ -31,6 +58,8 @@ export default function FileUploadPage() {
 
         // Her dosyayı paralel olarak yükle
         newTasks.forEach(async (task) => {
+            if (!task.file) return;
+            
             try {
                 // Simüle progress
                 const interval = setInterval(() => {
@@ -43,20 +72,16 @@ export default function FileUploadPage() {
 
                 clearInterval(interval);
                 setTasks(prev => prev.map(t =>
-                    t.id === task.id ? { ...t, progress: 100, status: 'success' } : t
+                    t.id === task.id ? { ...t, progress: 100, status: 'success', file: undefined } : t
                 ));
 
-                toast.success(`"${task.file.name}" yüklendi.`);
+                toast.success(`"${task.fileName}" yüklendi.`);
                 queryClient.invalidateQueries({ queryKey: ['myFiles'] });
             } catch (err: any) {
-                // .NET Result<T> yapısında hatalar 'errors' veya 'Errors' dizisinde döner
                 const errors = err.response?.data?.errors || err.response?.data?.Errors;
                 const errorMessage = Array.isArray(errors) && errors.length > 0
                     ? errors[0]
                     : (err.response?.data?.message || err.message || 'Yükleme başarısız');
-
-                // Hata mesajını konsola yazalım (Eğer yine kırmızı çıkarsa oradan bakıp tam metni düzeltebiliriz)
-                console.log('Upload Error Detail:', errorMessage);
 
                 const lowerMessage = String(errorMessage).toLowerCase();
                 const isDuplicate = lowerMessage.includes('zaten mevcut') || lowerMessage.includes('already exists');
@@ -65,7 +90,8 @@ export default function FileUploadPage() {
                     t.id === task.id ? {
                         ...t,
                         status: 'error',
-                        error: errorMessage
+                        error: errorMessage,
+                        file: undefined
                     } : t
                 ));
 
@@ -83,7 +109,7 @@ export default function FileUploadPage() {
                         },
                     });
                 } else {
-                    toast.error(`"${task.file.name}" yüklenemedi!`);
+                    toast.error(`"${task.fileName}" yüklenemedi!`);
                 }
             }
         });
@@ -97,6 +123,11 @@ export default function FileUploadPage() {
 
     const isUploadingAny = tasks.some(t => t.status === 'uploading');
 
+    const handleClearList = () => {
+        setTasks([]);
+        localStorage.removeItem(STORAGE_KEY);
+    };
+
     return (
         <div className="upload-container">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
@@ -104,7 +135,7 @@ export default function FileUploadPage() {
                 {tasks.length > 0 && (
                     <button
                         className="btn btn-secondary"
-                        onClick={() => setTasks([])}
+                        onClick={handleClearList}
                         disabled={isUploadingAny}
                     >
                         Listeyi Temizle
@@ -136,12 +167,13 @@ export default function FileUploadPage() {
                                         {task.status === 'uploading' && <Loader2 className="animate-spin" size={20} />}
                                         {task.status === 'success' && <CheckCircle2 size={20} color="#10b981" />}
                                         {task.status === 'error' && <FileX size={20} color="#ef4444" />}
+                                        {task.status === 'interrupted' && <FileX size={20} color="#f59e0b" />}
                                     </div>
                                     <div className="file-details">
-                                        <div className="file-name">{task.file.name}</div>
+                                        <div className="file-name">{task.fileName}</div>
                                         <div className="file-meta">
-                                            {(task.file.size / 1024).toFixed(1)} KB
-                                            {task.status === 'error' && <span className="text-error"> — {task.error}</span>}
+                                            {(task.fileSize / 1024).toFixed(1)} KB
+                                            {(task.status === 'error' || task.status === 'interrupted') && <span className="text-error"> — {task.error}</span>}
                                         </div>
                                     </div>
                                     <div className="file-status">

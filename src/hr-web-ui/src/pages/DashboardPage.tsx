@@ -13,7 +13,11 @@ export default function DashboardPage() {
     const { user } = useAuth();
 
     // Toplam dosya istatistikleri
-    const { data: filesData } = useQuery({ queryKey: ['myFiles'], queryFn: () => filesApi.getMyFiles() });
+    const { data: filesData } = useQuery({ 
+        queryKey: ['myFiles', user?.id], 
+        queryFn: () => filesApi.getMyFiles(),
+        enabled: !!user 
+    });
     const files = filesData?.data?.data ?? filesData?.data ?? [];
     const totalFiles = files.length;
     const confirmed = files.filter((f: any) => f.blockchainStatus === 'confirmed').length;
@@ -40,8 +44,9 @@ export default function DashboardPage() {
 
     // Analitik Verileri
     const { data: analyticsData, isLoading: analyticsLoading } = useQuery({
-        queryKey: ['analytics'],
-        queryFn: () => metadataApi.analytics()
+        queryKey: ['analytics', user?.id],
+        queryFn: () => metadataApi.analytics(),
+        enabled: !!user // Sadece kullanıcı yüklendikten sonra çalıştır
     });
 
     const analytics = analyticsData?.data?.data ?? analyticsData?.data ?? { tagDistribution: {}, monthlyTrends: [] };

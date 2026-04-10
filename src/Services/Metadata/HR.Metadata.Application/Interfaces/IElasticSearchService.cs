@@ -11,6 +11,9 @@ public interface IElasticSearchService
     /// <summary>Index oluşturur ve mapping ayarlarını yapar.</summary>
     Task EnsureIndexAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Index'i yenileyerek yeni eklenen belgelerin hemen aranabilir olmasını sağlar.</summary>
+    Task RefreshIndexAsync(CancellationToken cancellationToken = default);
+
     /// <summary>PDF metadata'sını belirtilen index'e kaydeder.</summary>
     Task IndexDocumentAsync(ElasticDocumentDto document, CancellationToken cancellationToken = default);
 
@@ -34,6 +37,9 @@ public interface IElasticSearchService
 
     /// <summary>Etiket dağılımı (Pie Chart) ve yükleme trendleri (Line Chart) verilerini döner.</summary>
     Task<DashboardAnalyticsDto> GetAnalyticsAsync(Guid? userId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>ElasticSearch'teki mevcut doküman sayısını döner.</summary>
+    Task<long> GetDocumentCountAsync(CancellationToken cancellationToken = default);
 }
 
 public class DashboardAnalyticsDto

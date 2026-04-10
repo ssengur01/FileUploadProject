@@ -29,7 +29,17 @@ public static class DependencyInjection
         // ── ElasticSearch (NEST 7.x) ─────────────────────────────────────────
         var elasticUrl = configuration["ElasticSearch:Url"] ?? "http://localhost:9200";
         var settings = new ConnectionSettings(new Uri(elasticUrl))
-            .DefaultMappingFor<ElasticDocumentDto>(m => m.IndexName("hr-pdf-metadata"));
+            .DefaultMappingFor<ElasticDocumentDto>(m => m
+                .IndexName("hr-pdf-metadata")
+                .PropertyName(p => p.UserId, "userId")
+                .PropertyName(p => p.UniqueId, "uniqueId")
+                .PropertyName(p => p.FileName, "fileName")
+                .PropertyName(p => p.Author, "author")
+                .PropertyName(p => p.Title, "title")
+                .PropertyName(p => p.Tags, "tags")
+                .PropertyName(p => p.UploadedAt, "uploadedAt")
+                .PropertyName(p => p.PageNumber, "pageNumber")
+            );
 
         var elasticClient = new ElasticClient(settings);
         services.AddSingleton<IElasticClient>(elasticClient);

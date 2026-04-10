@@ -40,6 +40,7 @@ public class MetadataController : ControllerBase
         [FromQuery] int take = 20,
         CancellationToken cancellationToken = default)
     {
+        if (_currentUser.UserId == null) return Unauthorized();
         var result = await _mediator.Send(new SearchMetadataQuery(q, take, _currentUser.UserId), cancellationToken);
         return result.Succeeded ? Ok(result) : BadRequest(result);
     }
@@ -62,8 +63,17 @@ public class MetadataController : ControllerBase
     [HttpGet("analytics")]
     public async Task<IActionResult> Analytics()
     {
+        if (_currentUser.UserId == null) return Unauthorized();
         var result = await _mediator.Send(new GetAnalyticsQuery(_currentUser.UserId));
         return Ok(result);
+    }
+
+    [HttpPost("sync")]
+    public async Task<IActionResult> Sync(CancellationToken cancellationToken)
+    {
+        if (_currentUser.UserId == null) return Unauthorized();
+        var result = await _mediator.Send(new Application.Features.Metadata.Commands.SyncMetadata.SyncMetadataCommand(_currentUser.UserId.Value), cancellationToken);
+        return result.Succeeded ? Ok(result) : BadRequest(result);
     }
 
     [HttpPost("sync-ghost-data")]

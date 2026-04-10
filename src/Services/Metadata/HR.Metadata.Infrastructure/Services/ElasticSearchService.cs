@@ -65,6 +65,11 @@ public class ElasticSearchService : IElasticSearchService
         }
     }
 
+    public async Task RefreshIndexAsync(CancellationToken cancellationToken = default)
+    {
+        await _client.Indices.RefreshAsync(IndexName, ct: cancellationToken);
+    }
+
     public async Task IndexDocumentAsync(ElasticDocumentDto document, CancellationToken cancellationToken = default)
     {
         // Sayfa bazlı unique ID: DOC-ID-PageNumber
@@ -83,6 +88,15 @@ public class ElasticSearchService : IElasticSearchService
 
     public async Task<List<ElasticSearchResultDto>> SearchAsync(string query, int take = 20, Guid? userId = null, CancellationToken cancellationToken = default)
     {
+        if (userId == null) 
+        {
+            _logger.LogWarning("SearchAsync called with null userId. Returning empty results.");
+            return new List<ElasticSearchResultDto>();
+        }
+
+        var userIdStr = userId.Value.ToString().ToLower();
+        _logger.LogInformation("ElasticSearch SearchAsync | Query: {Query}, UserId: {UserId}", query, userIdStr);
+
         var response = await _client.SearchAsync<ElasticDocumentDto>(s => s
             .Index(IndexName)
             .Size(take)
@@ -124,9 +138,7 @@ public class ElasticSearchService : IElasticSearchService
                             .MinimumShouldMatch(1)
                         )
                     )
-                    .Filter(f => userId.HasValue 
-                        ? f.Term(t => t.Field(field => field.UserId).Value(userId.Value)) 
-                        : null)
+                    .Filter(f => f.Term(t => t.Field("userId").Value(userIdStr)))
                 ))
             .Highlight(h => h
                 .PreTags("<em style='color: var(--accent); font-weight: bold;'>")
@@ -147,6 +159,8 @@ public class ElasticSearchService : IElasticSearchService
             _logger.LogError("ElasticSearch arama hatası: {Error}", response.OriginalException?.Message);
             return new List<ElasticSearchResultDto>();
         }
+
+        _logger.LogInformation("ElasticSearch SearchAsync | Hits found: {Count}", response.Hits.Count);
 
         return response.Hits.Select(hit => new ElasticSearchResultDto
         {
@@ -260,6 +274,15 @@ public class ElasticSearchService : IElasticSearchService
 
     public async Task<DashboardAnalyticsDto> GetAnalyticsAsync(Guid? userId = null, CancellationToken cancellationToken = default)
     {
+        if (userId == null) 
+        {
+            _logger.LogWarning("GetAnalyticsAsync called with null userId. Returning empty results.");
+            return new DashboardAnalyticsDto();
+        }
+
+        var userIdStr = userId.Value.ToString().ToLower();
+        _logger.LogInformation("ElasticSearch GetAnalyticsAsync | UserId: {UserId}", userIdStr);
+
         var result = new DashboardAnalyticsDto();
 
         var response = await _client.SearchAsync<ElasticDocumentDto>(s => s
@@ -268,9 +291,7 @@ public class ElasticSearchService : IElasticSearchService
             .Query(q => q
                 .Bool(b => b
                     .Must(m => m.Term(t => t.Field(f => f.PageNumber).Value(1))) // Sadece ilk sayfaları say (1 döküman = 1 sayım)
-                    .Filter(f => userId.HasValue 
-                        ? f.Term(t => t.Field(field => field.UserId).Value(userId.Value)) 
-                        : null)
+                    .Filter(f => f.Term(t => t.Field("userId").Value(userIdStr)))
                 )
             )
             .Aggregations(a => a
@@ -292,6 +313,8 @@ public class ElasticSearchService : IElasticSearchService
             return result;
         }
 
+        _logger.LogInformation("ElasticSearch GetAnalyticsAsync | Success. Total Pages (First): {Count}", response.Total);
+
         // 1. Tag Dağılımı
         var tagBuckets = response.Aggregations.Terms("tags_distribution");
         foreach (var bucket in tagBuckets.Buckets)
@@ -311,5 +334,11 @@ public class ElasticSearchService : IElasticSearchService
         }
 
         return result;
+    }
+
+    public async Task<long> GetDocumentCountAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await _client.CountAsync<ElasticDocumentDto>(c => c.Index(IndexName), cancellationToken);
+        return response.IsValid ? response.Count : 0;
     }
 }
